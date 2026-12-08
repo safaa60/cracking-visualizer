@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Combien de temps pour cracker ton mot de passe ?</title>
+<meta name="claude:search" content="Visualiseur de crack de mot de passe au style terminal : on tape un mot de passe, rien n'est envoyé, et une animation montre comment un attaquant le casserait (fuites Pwned Passwords en k-anonymity, dictionnaire rockyou, règles de mutation, masques, force brute GPU) avec le temps estimé selon CPU, RTX 4090, rig ou cluster et le type de hash (MD5, NTLM, SHA-1, bcrypt). Vérification de fuite d'email via XposedOrNot avec consentement, score de sécurité global, conseils concrets et carte de score partageable en PNG. Équivalent de how secure is my password et have i been pwned.">
+<meta name="description" content="Tape un mot de passe et regarde-le se faire cracker en direct : wordlists, règles, GPU. 100 % local. Vérifie aussi si ton email a fuité.">
+<meta property="og:title" content="Combien de temps pour cracker ton mot de passe ?">
+<meta property="og:description" content="Regarde ton mot de passe se faire attaquer en direct par un GPU. Rien n'est envoyé. Et vérifie si ton email a fuité.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://safaa60.github.io/cracking-visualizer/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#080b0a">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="#" aria-label="Accueil"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#5cf2a0"/><path d="M8 11l6 5-6 5M16 22h8" stroke="#080b0a" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b data-brand>0xSheets</b> <span data-i="brand_sub">crack visualizer</span></span></a>
+  <button id="langBtn" class="ghost sm" type="button">EN</button>
+</header>
+
+<main>
+<section class="hero band">
+  <div class="intro">
+    <h1 data-i="title">Combien de temps pour cracker ton mot de passe ?</h1>
+    <p class="lede" data-i="lede"></p>
+    <form id="pwForm" class="pwbox" autocomplete="off">
+      <label for="pw" data-i="pw_label"></label>
+      <div class="pwrow">
+        <input id="pw" type="password" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off" maxlength="128" data-ph="pw_ph">
+        <button id="eye" class="eye" type="button" aria-pressed="false"><span data-i="show"></span></button>
+      </div>
+      <div class="live" aria-live="polite">
+        <span><small data-i="live_len"></small><b id="lvLen">0</b></span>
+        <span><small data-i="live_set"></small><b id="lvSet">–</b></span>
+        <span><small data-i="live_bits"></small><b id="lvBits">0 bits</b></span>
+      </div>
+      <div class="meter"><i id="lvBar"></i></div>
+      <button id="go" class="btn" type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h12M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i="attack"></span></button>
+      <p class="ex"><span data-i="examples"></span> <button type="button" class="exb">azerty123</button> <button type="button" class="exb">Soleil2024!</button> <button type="button" class="exb">P@ssw0rd</button> <button type="button" class="exb">cheval-agrafe-pluie-bocal-tigre</button></p>
+    </form>
+    <ul class="promise">
+      <li data-i="promise1"></li><li data-i="promise2"></li><li data-i="promise3"></li>
+    </ul>
+  </div>
+  <div class="term" aria-live="polite">
+    <div class="tbar"><i></i><i></i><i></i><span data-i="term_title"></span><em id="status"></em></div>
+    <div id="log" class="log"></div>
+    <div class="tfoot"><div class="prog"><span id="bar"></span></div><button id="skip" class="skip" type="button" hidden data-i="skip"></button></div>
+  </div>
+</section>
+
+<section id="results" class="band res wait">
+  <div class="scorecard">
+    <div class="gauge">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="88" class="track"/><circle id="ring" cx="100" cy="100" r="88" class="ring"/></svg>
+      <div class="gnum"><b id="score">–</b><span>/100</span></div>
+    </div>
+    <div class="vtext">
+      <p class="lbl" data-i="score_label"></p>
+      <h2 id="verdict">…</h2>
+      <p id="vdesc"></p>
+      <div class="ttc"><small data-i="ttc"></small><b id="ttc">–</b><span id="ttcSub"></span></div>
+      <dl class="facts">
+        <div><dt data-i="f_guess"></dt><dd><b id="fGuess">–</b></dd></div>
+        <div><dt data-i="f_bits"></dt><dd><b id="fBits">–</b></dd></div>
+        <div><dt data-i="f_leak"></dt><dd><b id="fLeak">–</b></dd></div>
+        <div><dt data-i="f_stage"></dt><dd><b id="fStage">–</b></dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="split">
+    <article class="hw">
+      <h3 data-i="hw_h"></h3>
+      <p class="sub" data-i="hw_p"></p>
+      <div id="hashes" class="chips" role="group"></div>
+      <div id="hwRows" class="hwrows"></div>
+    </article>
+    <aside class="pat">
+      <h3 data-i="pat_h"></h3>
+      <div id="pats" class="pats"></div>
+    </aside>
+  </div>
+</section>
+
+<section id="mail" class="band mail">
+  <div class="mailgrid">
+    <div>
+      <h2 class="sec" data-i="mail_h"></h2>
+      <p class="sub" data-i="mail_p"></p>
+      <form id="mailForm" class="mailbox" novalidate>
+        <div class="pwrow"><input id="email" type="email" inputmode="email" autocomplete="email" spellcheck="false" data-ph="mail_ph" aria-label="Email"><button id="mailGo" class="btn" type="submit"><span data-i="check"></span></button></div>
+        <label class="consent"><input id="consent" type="checkbox"><span data-i="consent"></span></label>
+        <p id="mailMsg" class="mailmsg" aria-live="polite"></p>
+      </form>
+    </div>
+    <div id="breaches" class="breaches"></div>
+  </div>
+</section>
+
+<section id="global" class="band global wait">
+  <div class="gwrap">
+    <div class="gscore">
+      <p class="lbl" data-i="g_h"></p>
+      <div class="gbig"><b id="gScore">–</b><span>/100</span></div>
+      <p id="gDesc" class="sub"></p>
+      <div class="gparts">
+        <div><small data-i="g_pw"></small><div class="gb"><i id="gPwBar"></i></div><b id="gPw">–</b></div>
+        <div><small data-i="g_mail"></small><div class="gb"><i id="gMailBar"></i></div><b id="gMail">–</b></div>
+      </div>
+    </div>
+    <div>
+      <h3 data-i="adv_h"></h3>
+      <ol id="adv" class="prio"></ol>
+    </div>
+  </div>
+</section>
+
+<section class="band share">
+  <div class="sharegrid">
+    <div class="cardwrap"><canvas id="card" hidden></canvas><img id="cardImg" alt="Carte de score" width="1080" height="1350"></div>
+    <div>
+      <h2 class="sec" data-i="share_h"></h2>
+      <p class="sub" data-i="share_p"></p>
+      <div class="btns">
+        <a id="dl" class="btn" download="mon-mot-de-passe-vs-gpu.png" href="#"><span data-i="dl"></span></a>
+        <button id="share" class="ghost" type="button" data-i="share_btn"></button>
+        <button id="copy" class="ghost" type="button" data-i="copy"></button>
+      </div>
+      <textarea id="shareTxt" hidden rows="3" aria-label="Texte à partager"></textarea>
+    </div>
+  </div>
+</section>
+
+<section class="band protect">
+  <h2 class="sec" data-i="protect_h"></h2>
+  <p class="sub" data-i="protect_p"></p>
+  <div class="offers">
+    <article class="offer freeoffer">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="30" rx="5" fill="#5cf2a0" opacity=".16"/><rect x="6" y="9" width="36" height="30" rx="5" fill="none" stroke="#5cf2a0" stroke-width="2.5"/><path d="M13 20l6 5-6 5M23 31h11" fill="none" stroke="#5cf2a0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3 data-i="free_h"></h3><p data-i="free_d"></p>
+      <div class="ofoot"><span><b data-brand>0xSheets</b> <small data-i="free_price"></small></span><a id="freeA" class="btn sm" target="_blank" rel="noopener" href="#"><span data-i="free_cta"></span></a></div>
+    </article>
+    <article class="offer shop">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="6" width="26" height="34" rx="3" fill="#ff8a4c" opacity=".16"/><rect x="14" y="10" width="26" height="34" rx="3" fill="#0e1311" stroke="#ff8a4c" stroke-width="2.5"/><path d="M19 19h16M19 25h16M19 31h10" stroke="#ff8a4c" stroke-width="2.5" stroke-linecap="round"/></svg>
+      <h3 data-i="shop_h"></h3><p data-i="shop_d"></p>
+      <ul class="inc"><li>Privesc Linux</li><li>Privesc Windows</li><li>Web / OWASP</li><li>Active Directory</li><li>Recon / Nmap</li></ul>
+      <div class="ofoot"><span><b data-brand>0xSheets</b> <small id="price"></small></span><a id="shopA" class="btn sm" target="_blank" rel="noopener" href="#"><span data-i="shop_cta"></span></a></div>
+    </article>
+  </div>
+</section>
+</main>
+
+<footer class="band foot">
+  <p data-i="foot_priv"></p>
+  <p data-i="foot_method"></p>
+  <p class="links"><a id="srcA" href="#" target="_blank" rel="noopener" data-i="source"></a> · <span data-i="by"></span> <a id="authA" href="#" target="_blank" rel="noopener" data-brand>0xSheets</a></p>
+</footer>
+
+<script src="config.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/wordlist.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
